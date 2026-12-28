@@ -14,7 +14,7 @@ let extra = [], crash = null, passed = false, dSm = 0, creakT = 0, heartT = 0, s
 function pop(text, x, y, cls = '') { const e = document.createElement('div'); e.className = 'pop ' + cls; e.textContent = text; e.style.left = clamp(x, 90, innerWidth - 90) + 'px'; e.style.top = clamp(y, 60, innerHeight - 40) + 'px'; $('fx').append(e); setTimeout(() => e.remove(), 1600); }
 function popAt(text, wx, wy, cls) { const [x, y] = view.screen(wx, wy); pop(text, x, y, cls); }
 function confetti(n = 70) { const c = ['#E5432D', '#F6B92B', '#4FAE3C', '#FFF4DF', '#4E93B8']; for (let i = 0; i < n; i++) { const e = document.createElement('div'); e.className = 'conf'; e.style.cssText = `left:${R(0, 100)}vw;background:${c[i % 5]};animation-duration:${R(1.7, 3.2)}s;animation-delay:${R(0, .7)}s`; $('fx').append(e); setTimeout(() => e.remove(), 4200); } }
-const JUICE = { patty: ['#74391A', '#4E230D'], cheese: ['#FFC52E', '#FFE07A'], lettuce: ['#6CC24A', '#A5E07F'], tomato: ['#D9342B', '#FF8B70'], egg: ['#FFFDF5', '#FFB81C'], bacon: ['#C8443A', '#F2B6A8'], onion: ['#E3CCEE', '#C79BDD'], topbun: ['#D98C3A', '#FFF1D0'], skewer: ['#7DB63A', '#F0CE8E'] };
+const JUICE = { patty: ['#74391A', '#4E230D'], cheese: ['#FFC52E', '#FFE07A'], lettuce: ['#6CC24A', '#A5E07F'], tomato: ['#D9342B', '#FF8B70'], egg: ['#FFFDF5', '#FFB81C'], bacon: ['#C8443A', '#F2B6A8'], onion: ['#E3CCEE', '#C79BDD'], topbun: ['#D98C3A', '#FFF1D0'] };
 
 function cmText() { $('cm').textContent = G.cm(); }
 function showBest() { $('best').hidden = !best || !$('title').classList.contains('go'); $('bestCm').textContent = best + 'cm'; view.flag.visible = best > 0; view.flag.position.y = best / CFG.cm; }
@@ -36,10 +36,8 @@ function events() {
       if (best && !passed && G.cm() > best) { passed = true; s.classList.add('rec'); A.sfx('flag'); pop('しんきろく！', innerWidth / 2, innerHeight * 0.3, 'y'); confetti(36); view.flag.visible = false; $('best').hidden = true; happyT = 1.6; }
     } else if (e.type === 'miss') {
       const f = e.f; A.sfx('miss'); extra.push({ key: f.key, x: f.x, y: f.y, z: 0, vx: e.dir * 1.2, vy: -f.spd, vz: 2.2, ry: f.spin, rx: 0, rz: 0, wx: R(2, 5), wz: -e.dir * R(1, 4), life: 1.6 });
-    } else if (e.type === 'spawn' && e.key === 'skewer') A.sfx('skewfall');
-    else if (e.type === 'skewer') {
-      A.sfx('skewer'); view.cam.shake = 0.12; const n = G.pieces.length, from = n - CFG.skewerEvery; extra.push({ key: 'skewer', chunk: [from, n], x: 0, y: 0, z: 0.66, len: 1, drop: 1.5 });
-      const t = G.top(); popAt('がっちり！', t.x, t.y - 0.5, 'g'); view.burst(t.x, t.y, 0.4, 24, ['#A8F08A', '#FFF4DF', '#FFD84A'], 3, 3.4, 0.06); happyT = 1.4;
+    } else if (e.type === 'beep') { A.sfx('beep', e.n); const t = G.top(); popAt(e.n > 3 ? 'ピッ！！' : 'ピッ', t.x + (e.n % 2 ? 0.55 : -0.55), t.y + 0.25 + e.n * 0.08, 'beep b' + e.n); view.cam.shake = 0.025 * e.n; }
+    else if (e.type === 'balance') { A.sfx('balance'); const t = G.top(); popAt('バランス！', t.x, t.y + 0.7, 'g'); happyT = 0.8;
     } else if (e.type === 'save') { A.sfx('save'); const t = G.top(); popAt('セーフ！', t.x, t.y + 0.5, 'g'); view.burst(t.x, t.y, 0.3, 16, ['#A8F08A', '#fff'], 2.4, 3, 0.05); happyT = 1; saves++; store.set('saves', saves); }
     else if (e.type === 'crash') startCrash(e.dir);
   }
@@ -59,7 +57,6 @@ function startCrash(dir) {
   const Z = new THREE.Vector3(0, 0, -1), Y = new THREE.Vector3(0, 1, 0), a = new THREE.Quaternion(), c = new THREE.Quaternion();
   const keep = G.pieces[0]; if (keep) { keep.body = { position: new CANNON.Vec3(G.x + clamp(keep.off, -0.1, 0.1), KINDS.bun.h + keep.kind.h / 2, 0), quaternion: new CANNON.Quaternion() }; }   // いちばん下の1まいは残る
   for (const p of G.pieces.slice(1)) { a.setFromAxisAngle(Z, p.a).multiply(c.setFromAxisAngle(Y, p.spin)); p.body = mk(p.kind, p.x, p.y, 0, a, p.y / T); }
-  for (const e of extra) if (e.chunk) { e.chunk = null; e.q = new THREE.Quaternion(); e.body = mk({ shape: 'cyl', r: 0.1, h: e.len, m: 0.3 }, e.x, e.y, 0.75, e.q, e.y / T); }
   if (G.falling) { const f = G.falling; extra.push({ key: f.key, x: f.x, y: f.y, z: 0, vx: 0, vy: -1, vz: 1, rx: 0, ry: f.spin, rz: 0, wx: 3, wz: 2, life: 2 }); G.falling = null; }
   const t = G.top(); crash = { w, bodies, t: 0, x: t.x, y: t.y, bun: null, done: false, boom: false };
   A.musicStop(); A.sfx('snap'); view.face('panic'); showArrow(0);
@@ -72,7 +69,6 @@ function stepCrash(dt) {
   const d = dt * c.slow, n = Math.max(1, Math.ceil(d * 120)); for (let i = 0; i < n; i++) c.w.step(d / n);
   c.sim = (c.sim || 0) + d; if (!c.mix && c.sim > 0.45) { c.mix = true; for (const b of c.bodies) b.collisionFilterMask = 3; }   // 散ってから、具材どうしもぶつかる
   if (t > 2.3 && t < 3.6) for (const b of c.bodies) { const dx = b.position.x - G.x, q = Math.hypot(dx, b.position.z); if (q < 1.05 && b.position.y > 0.35) { b.wakeUp(); b.velocity.x += Math.sign(dx || 1) * 14 * d; b.velocity.z += 4 * d; } }
-  for (const e of extra) if (e.body) { e.x = e.body.position.x; e.y = e.body.position.y; e.z = e.body.position.z; e.q.copy(e.body.quaternion); }
   if (t > 1.3) view.face('dizzy');
   if (!c.bun && t > 3.05) {
     const y = KINDS.bun.h + (G.pieces[0] ? G.pieces[0].kind.h : 0);
@@ -96,7 +92,7 @@ function again() { A.unlock(); A.sfx('tap'); $('score').hidden = false; reset(tr
 $('again').addEventListener('click', again);
 
 // ---- 立て直しの向きを教える矢印（なれるまで）
-function showArrow(dir) { if (!arrow) { arrow = document.createElement('div'); arrow.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 6vh);pointer-events:none;transition:opacity .15s;opacity:0'; arrow.innerHTML = '<svg viewBox="0 0 150 90" width="min(190px,34vw)" style="width:min(190px,34vw);display:block"><path d="M8 32h72V8l62 37-62 37V58H8z" fill="#FFD84A" stroke="#3B2216" stroke-width="8" stroke-linejoin="round"/></svg>'; document.body.append(arrow); }
+function showArrow(dir) { if (!arrow) { arrow = document.createElement('div'); arrow.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 2vh);pointer-events:none;transition:opacity .15s;opacity:0'; arrow.innerHTML = '<svg viewBox="0 0 150 90" width="150" style="width:min(170px,30vw,19vh);display:block"><path d="M8 32h72V8l62 37-62 37V58H8z" fill="#FFD84A" stroke="#3B2216" stroke-width="8" stroke-linejoin="round"/></svg>'; document.body.append(arrow); }
   if (dir) { const s = Math.sin(performance.now() / 110) * 9; arrow.style.transform = `translateX(calc(-50% + ${dir * (44 + s)}px)) scaleX(${dir})`; } arrow.style.opacity = dir ? 1 : 0; }
 
 // ---- 操作
@@ -121,22 +117,21 @@ function tick(dt) {
   const k = (keys.ArrowRight || 0) - (keys.ArrowLeft || 0); if (k) G.tx = clamp(G.x + k * 0.42, -CFG.range, CFG.range);
   if (!crash) G.step(dt);
   events();
-  const play = G.state === 'play', d = play ? clamp((G.danger - 0.55) / 0.95, 0, 1) : 0; dSm += (d - dSm) * Math.min(1, dt * 8);
+  const play = G.state === 'play', d = play ? clamp((G.danger - 0.4) / 0.8, 0, 1) : 0; dSm += (d - dSm) * Math.min(1, dt * 8);
   if (play) {
     A.danger(dSm); const t = G.top(), dir = Math.sign(G.th);
     if (dSm > 0.12 && (creakT -= dt) <= 0) { A.sfx('creak', dSm); creakT = 1.1 - 0.6 * dSm; }
     if (G.danger > 1 && (heartT -= dt) <= 0) { A.sfx('heart'); heartT = 0.62; }
     if (dSm > 0.3 && (sweatT -= dt) <= 0) { view.burst(t.x + dir * 0.3, t.y + 0.15, 0.4, 3, ['#8ED8F8', '#D8F4FF'], 1.6, 2.6, 0.065, 0.6); sweatT = 0.16; }
-    happyT -= dt; view.face(G.danger > 1 ? 'panic' : G.danger > 0.62 ? 'worry' : happyT > 0 ? 'happy' : 'smile');
-    showArrow(G.danger > 0.95 && saves < 6 ? dir : 0);
+    happyT -= dt; view.face(G.danger > 0.9 ? 'panic' : G.danger > 0.55 ? 'worry' : happyT > 0 ? 'happy' : 'smile');
+    showArrow(G.danger > 0.8 && saves < 6 ? dir : 0);
   }
   if (crash) stepCrash(dt);
   for (let i = extra.length - 1; i >= 0; i--) { const e = extra[i];
-    if (e.life !== undefined) { const s = crash ? dt * crash.slow : dt; e.life -= s; e.vy -= 9 * s; e.x += e.vx * s; e.y += e.vy * s; e.z += e.vz * s; e.rx += e.wx * s; e.rz += e.wz * s; if (e.life <= 0) extra.splice(i, 1); }
-    else if (e.chunk) { const a = G.pieces[e.chunk[0]], b = G.pieces[e.chunk[1] - 1], lo = a.y - a.kind.h / 2, hi = b.y + b.kind.h / 2; e.drop = Math.max(0, e.drop - dt * 13); e.x = (a.x + b.x) / 2; e.len = hi - lo + 0.02; e.y = (lo + hi) / 2 + 0.15 + e.drop; e.rz = -(b.x - a.x) / (hi - lo) * 0.9; } }
+    if (e.life !== undefined) { const s = crash ? dt * crash.slow : dt; e.life -= s; e.vy -= 9 * s; e.x += e.vx * s; e.y += e.vy * s; e.z += e.vz * s; e.rx += e.wx * s; e.rz += e.wz * s; if (e.life <= 0) extra.splice(i, 1); } }
   view.sync(G, extra);
   if (crash) { const t = crash.t, low = view.low(); view.update(dt, 0, 0, t < 1.25 ? { alt: crash.y, x: crash.x * 0.5, y: Math.max(low, crash.y + 0.5), rate: 5, zoom: 0.93, slow: crash.slow } : { alt: 0, x: t > 2.9 ? G.x + (wide() ? view.halfW() * 0.36 : 0) : G.x * 0.6, y: low * (t > 2.9 ? (wide() ? 0.62 : 0.95) : 0.9), rate: t < 2.9 ? 3.4 : 4.5, zoom: t > 2.9 ? (wide() ? 0.84 : 0.94) : 1.02, slow: crash.slow }); }
-  else { const t = G.top(); view.update(dt, G.state === 'ready' ? 0 : t.x, KINDS.bun.h + (G.height - KINDS.bun.h) * 0.98); }
+  else { const t = G.top(); const r = G.state === 'ready'; view.update(dt, r ? 0 : (t.x + G.x) * 0.6, t.y, r ? {} : { alt: G.height, y: Math.max(view.low(), t.y + (wide() ? 0.55 : 1.2)), zoom: wide() ? 1.16 : 1 }); }
 }
 let last = performance.now(), manual = false;
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min((now - last) / 1000, 1 / 24); last = now; if (!hidden && !manual) tick(dt); }

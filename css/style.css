@@ -45,3 +45,6 @@ rt{font-size:.5em}
 @keyframes fall{to{transform:translateY(112vh) rotate(760deg)}}
 @media (min-aspect-ratio:11/10){#result{left:auto;right:calc(var(--r) + 7vw);transform:none;top:calc(var(--t) + 14vh);width:min(400px,40vw)}@keyframes dropw{0%{transform:translateY(-120%)}}#result{animation-name:dropw}}
 @media (max-height:520px){#result{right:calc(var(--r) + 84px);top:calc(var(--t) + 8px);padding:8px 20px 14px;gap:2px}.rCm b{font-size:52px}#again{min-height:56px;font-size:24px}#rCmp,#rBest{font-size:17px;margin-bottom:2px}#rNew{font-size:22px}#title{top:6px}}
+
+.pop.beep { color: #E5432D; }
+.pop.b3, .pop.b4, .pop.b5 { font-size: 44px; }

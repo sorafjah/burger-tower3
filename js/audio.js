@@ -67,8 +67,8 @@ const S = {
   creak(d) { tone('sawtooth', 95 + 60 * d, 62 + 30 * d, 0.32, 0.05 + 0.07 * d); noise('bandpass', 420, 300, 0.22, 0.18 * d, 0, 5); },
   heart() { tone('sine', 88, 48, 0.13, 0.75); tone('sine', 80, 42, 0.15, 0.55, 0.17); },
   save() { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.25, 0.3, i * 0.06)); },
-  skewfall() { tone('sine', 1300, 500, 0.5, 0.1); },
-  skewer() { noise('lowpass', 3000, 300, 0.16, 0.8); tone('square', 240, 90, 0.12, 0.2); tone('sine', 120, 50, 0.3, 0.7, 0.1); [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.4, 0.26, 0.2 + i * 0.07)); },
+  beep(n) { tone('square', 620 + 110 * (n || 1), 620 + 110 * (n || 1), 0.11, 0.16); },
+  balance() { tone('triangle', 330, 520, 0.14, 0.2); tone('triangle', 660, 660, 0.2, 0.16, 0.1); },
   snap() { noise('highpass', 1800, 900, 0.06, 0.5); tone('sine', 700, 130, 0.9, 0.28); },
   crash() { // どっかーん（出だしは少しだけなめらかに）
     tone('sine', 130, 32, 1.1, 0.95); tone('triangle', 75, 30, 0.8, 0.5); noise('lowpass', 2600, 130, 1.1, 0.95); noise('bandpass', 1300, 300, 0.7, 0.5, 0.05, 0.8);

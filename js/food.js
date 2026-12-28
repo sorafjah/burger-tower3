@@ -57,10 +57,6 @@ function makeMesh(key) {
       const s = new THREE.Mesh(seedGeo, sm); s.position.set(rr * Math.cos(ph), y, rr * Math.sin(ph));
       s.rotation.set(0, -ph, (Math.PI / 2 - a) * 0.9); grp.add(s);
     }
-  } else if (key === 'skewer') {
-    add(new THREE.CylinderGeometry(0.035, 0.02, K.h, 10), mat('stick', () => std({ color: '#F0CE8E' })));
-    const ol = add(new THREE.SphereGeometry(0.15, 20, 14), mat('olive', () => std({ color: '#7DB63A', roughness: 0.35 })), K.h / 2 - 0.02); ol.scale.y = 1.15;
-    add(new THREE.SphereGeometry(0.06, 12, 8), mat('pimento', () => std({ color: '#E5432D', roughness: 0.4 })), K.h / 2 + 0.14);
   } else if (key === 'patty') {
     add(roundedDiscGeo(K.r, K.h, 0.09), mat('patty', () => std({ roughness: 0.95,
       map: canvasTex(256, 128, (c, w, h) => speckle(c, w, h, '#74391A', ['#4E230D', '#9A5328', '#3A1A08'], 900, 3)) })));

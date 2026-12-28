@@ -117,7 +117,7 @@ export function createView(canvas) {
       const k = p.age < 0.42 ? Math.sin(p.age * 22) * Math.exp(-p.age * 7) * 0.42 : 0; m.scale.set(1 + k * 0.45, 1 - k, 1 + k * 0.45);
     }
     const f = g.falling; if (f) { const m = meshOf(f, f.key); m.position.set(f.x, f.y + (f.hover ? Math.sin(f.spin * 2.4) * 0.09 : 0), 0); m.quaternion.setFromAxisAngle(UP, f.spin); m.scale.setScalar(1); }
-    for (const e of extra) { const m = meshOf(e, e.key); m.position.set(e.x, e.y, e.z); if (e.q) m.quaternion.copy(e.q); else m.rotation.set(e.rx || 0, e.ry || 0, e.rz || 0); const s = e.sq || 0; m.scale.set(1 + s * 0.5, (e.len ? e.len / KINDS.skewer.h : 1) * (1 - s), 1 + s * 0.5); }
+    for (const e of extra) { const m = meshOf(e, e.key); m.position.set(e.x, e.y, e.z); if (e.q) m.quaternion.copy(e.q); else m.rotation.set(e.rx || 0, e.ry || 0, e.rz || 0); const s = e.sq || 0; m.scale.set(1 + s * 0.5, 1 - s, 1 + s * 0.5); }
     for (const [o, m] of vis) if (!m.userData.seen) { scene.remove(m); vis.delete(o); }
   }
 
