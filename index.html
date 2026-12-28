@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ハンバーガータワー３</title>
+<meta name="description" content="落ちてくる具材をバンズで受けて、高く高く積み上げるゲーム。指1本で、ぐらぐらのタワーを立て直そう。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="バーガータワー３">
+<meta name="theme-color" content="#8FD6CC">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ハンバーガータワー３">
+<meta property="og:description" content="落ちてくる具材をバンズで受けて、高く高く積み上げるゲーム。">
+<meta property="og:url" content="https://sorafjah.github.io/burger-tower3/">
+<meta property="og:image" content="https://sorafjah.github.io/burger-tower3/ogp.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","cannon-es":"./lib/cannon-es.js"}}</script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="flash"></div>
+<div id="hud">
+  <div id="score" hidden><b id="cm">0</b><small>cm</small></div>
+  <div id="best" hidden><svg viewBox="0 0 24 28" width="20" height="24" aria-hidden="true"><path d="M4 2v25" stroke="#3B2216" stroke-width="3" stroke-linecap="round"/><path d="M5 3l16 6-16 6z" fill="#E5432D" stroke="#3B2216" stroke-width="2" stroke-linejoin="round"/></svg><span id="bestCm"></span></div>
+</div>
+<div id="fx"></div>
+<div id="title">
+  <h1><span>ハンバーガー</span><span class="big">タワー<i>３</i></span></h1>
+</div>
+<div id="guide" aria-label="ゆびを左右に動かしてはじめる">
+  <svg viewBox="0 0 260 96" aria-hidden="true">
+    <path d="M22 30h216M22 30l15-13M22 30l15 13M238 30l-15-13M238 30l-15 13" stroke="#3B2216" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M22 30h216M22 30l15-13M22 30l15 13M238 30l-15-13M238 30l-15 13" stroke="#FFF4DF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <g id="hand"><path d="M122 84V36a8 8 0 0 1 16 0v22l18 5q9 3 7 13l-3 16h-31l-16-20q-4-8 4-8z" fill="#FFE0C2" stroke="#3B2216" stroke-width="4" stroke-linejoin="round"/></g>
+  </svg>
+</div>
+<button id="snd" aria-label="音">
+  <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M4 12h6l8-7v22l-8-7H4z" fill="#3B2216"/><path class="w" d="M22 11q4 5 0 10M25.5 7q7 9 0 18" stroke="#3B2216" stroke-width="3" fill="none" stroke-linecap="round"/><path class="x" d="M22 12l8 8M30 12l-8 8" stroke="#E5432D" stroke-width="3.4" stroke-linecap="round"/></svg>
+</button>
+<div id="result" hidden>
+  <div id="rNew">しんきろく！</div>
+  <div class="rCm"><b id="rCm">0</b><small>cm</small></div>
+  <div id="rCmp"></div>
+  <div id="rBest"></div>
+  <button id="again">もういちど</button>
+</div>
+<noscript>JavaScriptを有効にしてください。</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
