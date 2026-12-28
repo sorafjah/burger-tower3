@@ -11,17 +11,17 @@ export const KINDS = {
   topbun:  { shape: 'cyl', r: 0.62, h: 0.42, m: 0.7 },
 };
 export const CFG = {
-  range: 2.9, maxSpeed: 6.5, accel: 22, follow: 12,
-  spawnH: 3.4, cm: 30, perfect: 0.13,
-  gravity: 12, stiffS: 9, kBase: 80, zeta: 0.25,
-  couple: 0.17,        // バンズの加速を具材がどれだけ感じるか（大きいほど、よく揺れる）
-  softenStart: 0.55, soften: 0.4,   // 限界に近づくと、ばねがやわらかくなって、ぐい〜んと曲がる
-  breakAngle: 0.6,     // つなぎ目1つの限界
-  leanLimit: 1.3,      // タワー全体の限界（上の段の傾き）
-  breakTime: 4.5,      // 限界をこえたまま、この秒数で「どっかーん」（その前にもどればセーフ）
-  beeps: 5,
-  hardRatio: 3,        // 限界のこの倍まで一気に曲がった時だけ、待たずにくずれる
-  kick: 3.3, kickI0: 0.5, landWobble: 0.14, keepOff: 0.6, tall: 0.12,
+  range: 2.2, maxSpeed: 6.5, accel: 22, follow: 12,
+  spawnH: 2.9, cm: 30, perfect: 0.13,
+  gravity: 12, stiffS: 9, kBase: 80, zeta: 0.12,
+  couple: 0.12,        // バンズの加速を具材がどれだけ感じるか（大きいほど、よく揺れる）
+  softenStart: 0.55, soften: 0.45,  // 限界に近づくと、ばねがやわらかくなって、ぐい〜んと曲がる
+  breakAngle: 0.45,    // つなぎ目1つの限界
+  leanLimit: 0.95,     // タワー全体の限界（上の段の傾き）
+  breakTime: 1.6,      // 限界をこえたまま、この秒数で「どっかーん」（その前にもどればセーフ）
+  beeps: 3,
+  hardRatio: 2,        // 限界のこの倍まで一気に曲がった時だけ、待たずにくずれる
+  kick: 2.6, kickI0: 0.5, landWobble: 0.14, keepOff: 0.6, tall: 0.12,
   counterRate: 2.5, counterFull: 0.55,   // 傾いた反対がわにのせると「バランス！」で戻る
 };
 const BAG = ['patty', 'cheese', 'lettuce', 'tomato', 'egg', 'bacon', 'onion', 'patty', 'lettuce'];
@@ -63,8 +63,8 @@ export function createGame(rand = Math.random) {
     const reach = n < 3 ? [0, 0.35, 0.6][n] : Math.min(1.9, 0.8 + n * 0.06) * (1 - 0.2 * g.ease);
     let dir = rand() < 0.5 ? -1 : 1;
     if (g.danger > 0.45 && rand() < 0.8) dir = Math.sign(-g.th) || dir;   // ピンチの時は、傾いた反対がわに出やすい＝取れば立て直せる
-    if (Math.abs(g.x) > 1.5 && rand() < 0.85) dir = -Math.sign(g.x);
-    const x = clamp((n ? (t.x + g.x) / 2 : g.x) + dir * reach * (0.45 + 0.55 * rand()), -2.6, 2.6);
+    if (Math.abs(g.x) > 1.3 && rand() < 0.85) dir = -Math.sign(g.x);
+    const x = clamp((n ? (t.x + g.x) / 2 : g.x) + dir * reach * (0.45 + 0.55 * rand()), -2.0, 2.0);
     g.falling = { key, kind: KINDS[key], x, y: t.y + CFG.spawnH, spin: rand() * 6.28, spd: Math.min(2.5, 1.65 + n * 0.025) * (1 - 0.14 * g.ease) };
     g.events.push({ type: 'spawn', key });
   }
@@ -150,7 +150,7 @@ export function createGame(rand = Math.random) {
     }
   };
   // 次の回のやさしさ（-0.5〜1）。早くくずれたら少しやさしく、よく積めたら少し手ごわく
-  g.nextEase = () => { const n = N(); return clamp(g.ease + (n < 10 ? 0.34 : n < 18 ? 0.17 : n < 32 ? 0 : n < 48 ? -0.17 : -0.34), -0.5, 1); };
+  g.nextEase = () => { const n = N(); return clamp(g.ease + (n < 10 ? 0.25 : n < 16 ? 0.1 : n < 26 ? 0 : n < 36 ? -0.15 : -0.3), -0.5, 0.6); };
   g.cm = () => Math.round(g.height * CFG.cm);
   g.reset(0);
   return g;

@@ -6,7 +6,7 @@ import { createView } from './view.js';
 import * as A from './audio.js';
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = (a, b) => a + Math.random() * (b - a);
 const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('burger3-' + k)); return v ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('burger3-' + k, JSON.stringify(v)); } catch {} } };
-let best = store.get('best', 0), ease = store.get('ease', 0.3), saves = store.get('saves', 0);
+let best = store.get('best', 0), ease = Math.min(0.6, store.get('ease', 0.15)), saves = store.get('saves', 0);
 const G = createGame(), view = createView($('cv'));
 let extra = [], crash = null, passed = false, dSm = 0, creakT = 0, heartT = 0, sweatT = 0, happyT = 0, arrow = null;
 
@@ -92,7 +92,7 @@ function again() { A.unlock(); A.sfx('tap'); $('score').hidden = false; reset(tr
 $('again').addEventListener('click', again);
 
 // ---- 立て直しの向きを教える矢印（なれるまで）
-function showArrow(dir) { if (!arrow) { arrow = document.createElement('div'); arrow.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 2vh);pointer-events:none;transition:opacity .15s;opacity:0'; arrow.innerHTML = '<svg viewBox="0 0 150 90" width="150" style="width:min(170px,30vw,19vh);display:block"><path d="M8 32h72V8l62 37-62 37V58H8z" fill="#FFD84A" stroke="#3B2216" stroke-width="8" stroke-linejoin="round"/></svg>'; document.body.append(arrow); }
+function showArrow(dir) { if (!arrow) { arrow = document.createElement('div'); arrow.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + max(14vh,120px));pointer-events:none;transition:opacity .15s;opacity:0'; arrow.innerHTML = '<svg viewBox="0 0 150 90" width="150" style="width:min(170px,30vw,19vh);display:block"><path d="M8 32h72V8l62 37-62 37V58H8z" fill="#FFD84A" stroke="#3B2216" stroke-width="8" stroke-linejoin="round"/></svg>'; document.body.append(arrow); }
   if (dir) { const s = Math.sin(performance.now() / 110) * 9; arrow.style.transform = `translateX(calc(-50% + ${dir * (44 + s)}px)) scaleX(${dir})`; } arrow.style.opacity = dir ? 1 : 0; }
 
 // ---- 操作
@@ -115,23 +115,28 @@ const wide = () => innerWidth > innerHeight * 1.1;
 // ---- くり返し
 function tick(dt) {
   const k = (keys.ArrowRight || 0) - (keys.ArrowLeft || 0); if (k) G.tx = clamp(G.x + k * 0.42, -CFG.range, CFG.range);
-  if (!crash) G.step(dt);
+  if (!crash) G.step(dt * (1 - 0.3 * dSm));   // 限界が近いほど、時間がゆっくりに
   events();
-  const play = G.state === 'play', d = play ? clamp((G.danger - 0.4) / 0.8, 0, 1) : 0; dSm += (d - dSm) * Math.min(1, dt * 8);
+  const play = G.state === 'play', d = play ? clamp((G.danger - 0.55) / 0.45, 0, 1) : 0; dSm += (d - dSm) * Math.min(1, dt * 8);
   if (play) {
     A.danger(dSm); const t = G.top(), dir = Math.sign(G.th);
     if (dSm > 0.12 && (creakT -= dt) <= 0) { A.sfx('creak', dSm); creakT = 1.1 - 0.6 * dSm; }
-    if (G.danger > 1 && (heartT -= dt) <= 0) { A.sfx('heart'); heartT = 0.62; }
+    if (dSm > 0.45 && (heartT -= dt) <= 0) { A.sfx('heart'); heartT = 0.75 - 0.4 * dSm; }
     if (dSm > 0.3 && (sweatT -= dt) <= 0) { view.burst(t.x + dir * 0.3, t.y + 0.15, 0.4, 3, ['#8ED8F8', '#D8F4FF'], 1.6, 2.6, 0.065, 0.6); sweatT = 0.16; }
     happyT -= dt; view.face(G.danger > 0.9 ? 'panic' : G.danger > 0.55 ? 'worry' : happyT > 0 ? 'happy' : 'smile');
     showArrow(G.danger > 0.8 && saves < 6 ? dir : 0);
   }
+  $('edge').style.opacity = crash ? 0 : dSm * 0.85;
   if (crash) stepCrash(dt);
   for (let i = extra.length - 1; i >= 0; i--) { const e = extra[i];
     if (e.life !== undefined) { const s = crash ? dt * crash.slow : dt; e.life -= s; e.vy -= 9 * s; e.x += e.vx * s; e.y += e.vy * s; e.z += e.vz * s; e.rx += e.wx * s; e.rz += e.wz * s; if (e.life <= 0) extra.splice(i, 1); } }
   view.sync(G, extra);
-  if (crash) { const t = crash.t, low = view.low(); view.update(dt, 0, 0, t < 1.25 ? { alt: crash.y, x: crash.x * 0.5, y: Math.max(low, crash.y + 0.5), rate: 5, zoom: 0.93, slow: crash.slow } : { alt: 0, x: t > 2.9 ? G.x + (wide() ? view.halfW() * 0.36 : 0) : G.x * 0.6, y: low * (t > 2.9 ? (wide() ? 0.62 : 0.95) : 0.9), rate: t < 2.9 ? 3.4 : 4.5, zoom: t > 2.9 ? (wide() ? 0.84 : 0.94) : 1.02, slow: crash.slow }); }
-  else { const t = G.top(); const r = G.state === 'ready'; view.update(dt, r ? 0 : (t.x + G.x) * 0.6, t.y, r ? {} : { alt: G.height, y: Math.max(view.low(), t.y + (wide() ? 0.55 : 1.2)), zoom: wide() ? 1.16 : 1 }); }
+  if (crash) { const t = crash.t;
+    if (t < 1.25) view.update(dt, crash.y, { rate: 4, zoom: 0.92, x: crash.x * 0.3, slow: crash.slow });   // 見上げたまま、スローで
+    else view.update(dt, 0.6, { rate: t < 2.9 ? 2.2 : 4, head: 3.2, zoom: t > 2.9 ? 0.82 : 1, x: t > 2.9 ? G.x + (wide() ? 1.3 : 0) : G.x * 0.5, mid: t > 2.9 ? (wide() ? 1.3 : 1.7) : undefined, slow: crash.slow }); }
+  else { const t = G.top(), r = G.state === 'ready', cx = r ? 0 : (t.x + G.x) * 0.22;
+    let span = Math.abs(G.x - cx) + 0.8; for (const p of G.pieces) span = Math.max(span, Math.abs(p.x - cx) + 0.75);   // 曲がっても 画面から はみ出さないように
+    view.update(dt, r ? 0.6 : G.height, r ? {} : { x: cx, span, zoom: 1 - 0.04 * dSm }); }
 }
 let last = performance.now(), manual = false;
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min((now - last) / 1000, 1 / 24); last = now; if (!hidden && !manual) tick(dt); }
