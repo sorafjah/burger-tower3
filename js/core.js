@@ -15,14 +15,16 @@ export const CFG = {
   spawnH: 2.9, cm: 30, perfect: 0.13,
   gravity: 12, stiffS: 9, kBase: 80, zeta: 0.12,
   couple: 0.12,        // バンズの加速を具材がどれだけ感じるか（大きいほど、よく揺れる）
-  softenStart: 0.55, soften: 0.45,  // 限界に近づくと、ばねがやわらかくなって、ぐい〜んと曲がる
+  softenStart: 0.55, soften: 0.3,   // 限界に近づくと、ばねがやわらかくなって、ぐい〜んと曲がる
   breakAngle: 0.45,    // つなぎ目1つの限界
   leanLimit: 0.95,     // タワー全体の限界（上の段の傾き）
-  breakTime: 1.6,      // 限界をこえたまま、この秒数で「どっかーん」（その前にもどればセーフ）
-  beeps: 3,
-  hardRatio: 2,        // 限界のこの倍まで一気に曲がった時だけ、待たずにくずれる
+  breakTime: 3.4,      // 限界をこえたまま、この秒数で「どっかーん」（その前にもどればセーフ）
+  beeps: 4,
+  warnAt: 0.72,        // ここをこえたら早めに知らせる（まだ余裕がある）
+  roofY: 2.7,          // やねの高さ。ここまで積むと つきぬけて 外に出る
+  hardRatio: 2.5,      // 限界のこの倍まで一気に曲がった時だけ、待たずにくずれる
   kick: 2.6, kickI0: 0.5, landWobble: 0.14, keepOff: 0.6, tall: 0.12,
-  counterRate: 2.5, counterFull: 0.55,   // 傾いた反対がわにのせると「バランス！」で戻る
+  counterRate: 3, counterFull: 0.45,   // 傾いた反対がわにのせると「バランス！」で戻る
 };
 const BAG = ['patty', 'cheese', 'lettuce', 'tomato', 'egg', 'bacon', 'onion', 'patty', 'lettuce'];
 export const halfW = k => k.shape === 'cyl' ? k.r : Math.min(k.w, 1.1) / 2;
@@ -32,7 +34,7 @@ export function createGame(rand = Math.random) {
   const g = { state: 'ready', ease: 0, events: [] };
   g.reset = ease => {
     Object.assign(g, { state: 'ready', ease, pieces: [], falling: null, missed: 0, x: 0, v: 0, a: 0, tx: 0, th: 0,
-      bag: [], t: 0, wait: 0.25, streak: 0, perfects: 0, warned: false, peak: 0, danger: 0, over: 0, beepN: 0, height: KINDS.bun.h });
+      bag: [], t: 0, wait: 0.25, streak: 0, perfects: 0, warned: false, peak: 0, danger: 0, over: 0, beepN: 0, roofed: false, height: KINDS.bun.h });
     g.events.length = 0; next(); g.falling.hover = true; g.falling.y = 2.35; g.falling.x = 0.35 * (rand() < 0.5 ? -1 : 1); fk();
   };
   function kindKey() {
@@ -64,8 +66,10 @@ export function createGame(rand = Math.random) {
     let dir = rand() < 0.5 ? -1 : 1;
     if (g.danger > 0.45 && rand() < 0.8) dir = Math.sign(-g.th) || dir;   // ピンチの時は、傾いた反対がわに出やすい＝取れば立て直せる
     if (Math.abs(g.x) > 1.3 && rand() < 0.85) dir = -Math.sign(g.x);
-    const x = clamp((n ? (t.x + g.x) / 2 : g.x) + dir * reach * (0.45 + 0.55 * rand()), -2.0, 2.0);
-    g.falling = { key, kind: KINDS[key], x, y: t.y + CFG.spawnH, spin: rand() * 6.28, spd: Math.min(2.5, 1.65 + n * 0.025) * (1 - 0.14 * g.ease) };
+    const sos = g.danger > CFG.warnAt;   // ピンチ：必ず反対がわの近くに、少し低いところから出す＝まにあう
+    if (sos) dir = Math.sign(-g.th) || dir;
+    const x = clamp((n ? (t.x + g.x) / 2 : g.x) + dir * (sos ? Math.min(reach, 0.8) : reach) * (0.45 + 0.55 * rand()), -2.0, 2.0);
+    g.falling = { key, kind: KINDS[key], x, y: t.y + (sos ? 2.2 : CFG.spawnH), spin: rand() * 6.28, spd: Math.min(2.5, 1.65 + n * 0.025) * (1 - 0.14 * g.ease) };
     g.events.push({ type: 'spawn', key });
   }
   g.start = () => { if (g.state === 'ready') { g.state = 'play'; g.falling.hover = false; } };
@@ -93,6 +97,7 @@ export function createGame(rand = Math.random) {
     if (perfect) { g.streak++; g.perfects++; for (const q of g.pieces) q.V *= 0.6; } else g.streak = 0;
     if (best > 0.3 && g.peak > 0.5) g.events.push({ type: 'balance' });
     g.events.push({ type: 'land', key: f.key, perfect, streak: g.streak, x: p.tx, y: p.ty, dx });
+    if (!g.roofed && g.height >= CFG.roofY) { g.roofed = true; g.wait = 1.5; g.over = 0; g.events.push({ type: 'roof', x: p.tx }); }
   }
   function tower(h) {
     const n = N(), e = g.ease;
@@ -118,9 +123,9 @@ export function createGame(rand = Math.random) {
     for (const q of g.pieces) { if (Math.abs(q.L) > Math.abs(joint)) joint = q.L; if (Math.abs(q.a) > Math.abs(lean)) lean = q.a; }
     const rj = Math.abs(joint) / CFG.breakAngle, rl = Math.abs(lean) / (CFG.leanLimit * (1 + 0.15 * e));
     g.danger = Math.max(rj, rl); g.th = rl > rj ? lean : joint;
-    if (n && g.danger > 0.65 && !g.warned) { g.warned = true; g.events.push({ type: 'warn' }); }
+    if (n && g.danger > CFG.warnAt && !g.warned) { g.warned = true; g.events.push({ type: 'warn' }); }
     g.peak = Math.max(g.peak, g.danger);
-    if (g.warned && g.danger < 0.4) { if (g.peak > 0.9) g.events.push({ type: 'save' }); g.warned = false; g.peak = 0; }
+    if (g.warned && g.danger < 0.5) { if (g.peak > 0.9) g.events.push({ type: 'save' }); g.warned = false; g.peak = 0; }
     if (n < 4) { g.over = 0; g.beepN = 0; return; }   // はじめの3個ではくずれない
     // 限界をこえている間は「ピッ」が進む。戻れば、少しずつ帳消し
     g.over = g.danger > 1 ? g.over + h : Math.max(0, g.over - h * 2);
@@ -145,7 +150,7 @@ export function createGame(rand = Math.random) {
     const t = top(), low = f.y - f.kind.h / 2;
     if (low <= t.y) {
       const dx = f.x - t.x, w = (t.r + halfW(f.kind)) * (0.74 + 0.14 * g.ease);
-      g.falling = null; g.wait = 0.3;
+      g.falling = null; g.wait = g.danger > CFG.warnAt ? 0.12 : 0.3;
       if (Math.abs(dx) <= w) land(f, dx); else { g.missed++; g.streak = 0; g.events.push({ type: 'miss', f, dir: Math.sign(dx) }); }
     }
   };

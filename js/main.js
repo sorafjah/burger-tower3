@@ -19,7 +19,7 @@ const JUICE = { patty: ['#74391A', '#4E230D'], cheese: ['#FFC52E', '#FFE07A'], l
 function cmText() { $('cm').textContent = G.cm(); }
 function showBest() { $('best').hidden = !best || !$('title').classList.contains('go'); $('bestCm').textContent = best + 'cm'; view.flag.visible = best > 0; view.flag.position.y = best / CFG.cm; }
 function reset(auto) {
-  G.reset(ease); extra = []; crash = null; passed = false; dSm = 0; input.on = null;
+  G.reset(ease); view.resetRoof(); extra = []; crash = null; passed = false; dSm = 0; input.on = null;
   $('result').hidden = true; $('fx').textContent = ''; $('score').classList.remove('rec'); cmText(); showBest(); view.face('smile'); view.cam.init = auto ? view.cam.init : false; A.setCount(0); A.danger(0);
   if (auto) { G.start(); A.musicStart(); }
 }
@@ -37,10 +37,20 @@ function events() {
     } else if (e.type === 'miss') {
       const f = e.f; A.sfx('miss'); extra.push({ key: f.key, x: f.x, y: f.y, z: 0, vx: e.dir * 1.2, vy: -f.spd, vz: 2.2, ry: f.spin, rx: 0, rz: 0, wx: R(2, 5), wz: -e.dir * R(1, 4), life: 1.6 });
     } else if (e.type === 'beep') { A.sfx('beep', e.n); const t = G.top(); popAt(e.n > 3 ? 'ピッ！！' : 'ピッ', t.x + (e.n % 2 ? 0.55 : -0.55), t.y + 0.25 + e.n * 0.08, 'beep b' + e.n); view.cam.shake = 0.025 * e.n; }
+    else if (e.type === 'warn') { A.sfx('beep', 1); const t = G.top(); popAt('おっとっと！', t.x, t.y + 0.55, 'y s'); }
+    else if (e.type === 'roof') breakRoof(e.x);
     else if (e.type === 'balance') { A.sfx('balance'); const t = G.top(); popAt('バランス！', t.x, t.y + 0.7, 'g'); happyT = 0.8;
     } else if (e.type === 'save') { A.sfx('save'); const t = G.top(); popAt('セーフ！', t.x, t.y + 0.5, 'g'); view.burst(t.x, t.y, 0.3, 16, ['#A8F08A', '#fff'], 2.4, 3, 0.05); happyT = 1; saves++; store.set('saves', saves); }
     else if (e.type === 'crash') startCrash(e.dir);
   }
+}
+
+// ---- やねを つきぬけて 外へ
+function breakRoof(x) {
+  view.breakRoof(x); A.sfx('crash'); setTimeout(() => A.sfx('flag'), 450); view.cam.shake = 0.3; happyT = 2.2;
+  $('flash').animate([{ opacity: 0.5 }, { opacity: 0 }], { duration: 600 }); pop('やねを つきぬけた！', innerWidth / 2, innerHeight * 0.3, 'y'); confetti(40);
+  view.burst(x, CFG.roofY, 0.2, 60, ['#B5763F', '#8A5430', '#E5432D', '#FFF4DF'], 4, 5, 0.11, 1.4);
+  if (navigator.vibrate) try { navigator.vibrate([40, 30, 80]); } catch {}
 }
 
 // ---- くずれる：スローで飛びちる → 下までおりる → 上のバンズが「ぽすっ」
@@ -70,7 +80,7 @@ function stepCrash(dt) {
   c.sim = (c.sim || 0) + d; if (!c.mix && c.sim > 0.45) { c.mix = true; for (const b of c.bodies) b.collisionFilterMask = 3; }   // 散ってから、具材どうしもぶつかる
   if (t > 2.3 && t < 3.6) for (const b of c.bodies) { const dx = b.position.x - G.x, q = Math.hypot(dx, b.position.z); if (q < 1.05 && b.position.y > 0.35) { b.wakeUp(); b.velocity.x += Math.sign(dx || 1) * 14 * d; b.velocity.z += 4 * d; } }
   if (t > 1.3) view.face('dizzy');
-  if (!c.bun && t > 3.05) {
+  if (!c.bun && t > 4.3) {
     const y = KINDS.bun.h + (G.pieces[0] ? G.pieces[0].kind.h : 0);
     c.bun = { key: 'topbun', x: G.x, y: y + 5.5, z: 0, rx: 0, ry: 1, rz: 0.16, to: y + KINDS.topbun.h / 2 - 0.02, bt: 0, sq: 0 }; extra.push(c.bun); A.sfx('bunfall');
   }
@@ -78,7 +88,7 @@ function stepCrash(dt) {
     if (!b.hit) { b.hit = b.bt; A.sfx('posu'); view.cam.shake = 0.05; popAt('ぽすっ', b.x, b.to + 0.75, 'posu'); view.burst(b.x, b.to - 0.15, 0.3, 26, ['#FFFFFF', '#FFF1D0', '#F6D9A8'], 2.6, 1.4, 0.1, 0.8);
       for (const o of c.bodies) { const dx = o.position.x - b.x, dz = o.position.z, r = Math.hypot(dx, dz); if (r < 2.8 && r > 0.65) { o.wakeUp(); o.velocity.y += 1.1 * (1 - r / 2.6); } } }
     const q = b.bt - b.hit; b.y = b.to; b.rz = 0.09 * Math.exp(-q * 5) * Math.cos(q * 16) + 0.07; b.sq = 0.5 * Math.exp(-q * 6) * Math.cos(q * 17);
-    if (!c.done && q > 0.95) showResult(); } }
+    if (!c.done && q > 2.3) showResult(); } }
 }
 const RB = (k, r) => `<ruby>${k}<rt>${r}</rt></ruby>`;
 const CMP = [[17, 'えんぴつ'], [21, 'ペットボトル'], [30, 'ものさし'], [38, 'ボウリングのピン'], [70, 'つくえ'], [85, 'バット'], [117, `${RB('小学', 'しょうがく')}1${RB('年生', 'ねんせい')}`], [183, `${RB('自動', 'じどう')}はんばいき`], [200, 'ドア'], [243, 'バレーボールのネット'], [305, 'バスケのゴール'], [380, `2${RB('階', 'かい')}だてバス`], [500, 'キリン']];
@@ -117,7 +127,7 @@ function tick(dt) {
   const k = (keys.ArrowRight || 0) - (keys.ArrowLeft || 0); if (k) G.tx = clamp(G.x + k * 0.42, -CFG.range, CFG.range);
   if (!crash) G.step(dt * (1 - 0.3 * dSm));   // 限界が近いほど、時間がゆっくりに
   events();
-  const play = G.state === 'play', d = play ? clamp((G.danger - 0.55) / 0.45, 0, 1) : 0; dSm += (d - dSm) * Math.min(1, dt * 8);
+  const play = G.state === 'play', d = play ? clamp((G.danger - 0.5) / 0.5, 0, 1) : 0; dSm += (d - dSm) * Math.min(1, dt * 8);
   if (play) {
     A.danger(dSm); const t = G.top(), dir = Math.sign(G.th);
     if (dSm > 0.12 && (creakT -= dt) <= 0) { A.sfx('creak', dSm); creakT = 1.1 - 0.6 * dSm; }

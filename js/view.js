@@ -86,7 +86,7 @@ export function createView(canvas) {
     sun.position.set(2, topY * 0.5 + 16, 5); sun.target.position.set(0, topY * 0.5, 0); stepParts(dt * (o.slow ?? 1)); renderer.render(scene, camera);
   }
   const pr = new V();
-  const view = { renderer, scene, camera, cam, plate, face: k => face(k), flag, burst, sync, update, resize, perPx: () => 2 * cam.half / HH,
+  const view = { breakRoof: world.breakRoof, resetRoof: world.resetRoof, renderer, scene, camera, cam, plate, face: k => face(k), flag, burst, sync, update, resize, perPx: () => 2 * cam.half / HH,
     screen(x, y) { pr.set(x, y, 0).project(camera); return [(pr.x * 0.5 + 0.5) * W, (-pr.y * 0.5 + 0.5) * HH]; } };
   return view;
 }

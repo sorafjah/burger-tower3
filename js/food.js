@@ -127,8 +127,14 @@ const BUILD = {
     }
   },
   onion(K, add) {
-    const skin = gloss({ color: '#9A4F9E', roughness: 0.3 }), flesh = gloss({ color: '#F4E8F6', roughness: 0.25, clearcoat: 0.8 });
-    for (const [rr, tube, x, m] of [[0.42, 0.05, 0, skin], [0.37, 0.04, 0, flesh], [0.25, 0.042, 0.035, flesh], [0.29, 0.016, 0.035, skin], [0.12, 0.035, 0.05, flesh]]) { const g = new THREE.TorusGeometry(rr, tube, 10, 56); g.rotateX(Math.PI / 2); const t = add(g, m, 0); t.position.x = x; }
+    // 紫たまねぎの輪切り：白い切り口に紫のふち。輪が何本も重なる
+    const flesh = gloss({ color: '#F7EDF9', roughness: 0.3, clearcoat: 0.6 }), skin = gloss({ color: '#8E3A93', roughness: 0.3 }), line = gloss({ color: '#B867BE', roughness: 0.35 });
+    const loop = (r, ph, cx) => Array.from({ length: 56 }, (_, i) => { const a = i / 56 * Math.PI * 2, k = r * (1 + 0.035 * Math.sin(a * 3 + ph) + 0.015 * Math.sin(a * 7 + ph * 2)); return new THREE.Vector2(cx + Math.cos(a) * k, Math.sin(a) * k); });
+    [[0.47, 0.375, 0, 0.11, skin], [0.352, 0.275, 0.018, 0.095, line], [0.252, 0.18, 0.032, 0.11, line], [0.155, 0.085, 0.045, 0.09, line]].forEach(([ro, ri, cx, h, side], i) => {
+      const sh = new THREE.Shape(loop(ro - 0.008, i, cx)); sh.holes.push(new THREE.Path(loop(ri + 0.008, i, cx).reverse()));
+      const g = new THREE.ExtrudeGeometry(sh, { depth: h - 0.024, bevelThickness: 0.012, bevelSize: 0.008, bevelSegments: 2 }); g.rotateX(-Math.PI / 2); g.translate(0, -(h - 0.024) / 2, 0); add(g, [flesh, side], 0);
+      const edge = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(loop(ro - 0.012, i, cx).map(v => new THREE.Vector3(v.x, h / 2, -v.y)), true), 80, i ? 0.007 : 0.014, 6, true); add(edge, side, 0);
+    });
   },
 };
 
